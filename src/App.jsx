@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import ScrollToTop from "./components/ScrollToTop";
+import InstallPWA from './components/InstallPWA'
 import WhatsAppButton from "./components/WhatsAppButton";
 import Home from "./pages/Home";
 import Bikes from "./pages/Bikes";
@@ -16,6 +17,7 @@ const App = () => {
   return (
     <BrowserRouter>
       <ScrollToTop />
+      
       <div className="min-h-screen flex flex-col bg-white text-[#18243A]">
         <Navbar />
         <main className="flex-1">
@@ -32,6 +34,7 @@ const App = () => {
         </main>
         <Footer />
         <WhatsAppButton variant="floating" />
+        <InstallPWA />
       </div>
     </BrowserRouter>
   );
