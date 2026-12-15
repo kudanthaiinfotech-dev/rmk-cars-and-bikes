@@ -1,11 +1,43 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Loader2, AlertCircle } from "lucide-react";
 import SEO from "../components/SEO";
 import VehicleFilters from "../components/VehicleFilters";
 import VehicleGrid from "../components/VehicleGrid";
-import cars from "../utils/cars";
+import { fetchPublicVehicles } from "../services/vehicleService";
+import { isSupabaseConfigured } from "../lib/supabase";
 
 const Cars = () => {
+  const [cars, setCars] = useState([]);
+  const [loading, setLoading] = useState(isSupabaseConfigured);
+  const [error, setError] = useState(
+    isSupabaseConfigured ? "" : "Database connection is not configured."
+  );
   const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    if (!isSupabaseConfigured) {
+      return;
+    }
+
+    const loadCars = async () => {
+      try {
+        setLoading(true);
+        setError("");
+        const data = await fetchPublicVehicles("car");
+        if (active) setCars(data);
+      } catch (err) {
+        if (active) setError(err.message || "Unable to load cars right now.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    loadCars();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filteredCars = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -17,7 +49,7 @@ const Cars = () => {
         car.brand.toLowerCase().includes(query) ||
         car.model.toLowerCase().includes(query)
     );
-  }, [search]);
+  }, [cars, search]);
 
   const handleReset = () => {
     setSearch("");
@@ -56,11 +88,23 @@ const Cars = () => {
             totalCount={filteredCars.length}
           />
 
-          <VehicleGrid
-            vehicles={filteredCars}
-            type="car"
-            onResetFilters={handleReset}
-          />
+          {loading ? (
+            <div className="py-20 flex flex-col items-center justify-center">
+              <Loader2 className="w-8 h-8 text-[#0969F5] animate-spin mb-3" />
+              <p className="text-sm text-slate-600 font-medium">Loading available cars...</p>
+            </div>
+          ) : error ? (
+            <div className="max-w-xl mx-auto p-6 rounded-2xl bg-red-50 border border-red-200 text-red-700 flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+              <span className="text-sm">{error}</span>
+            </div>
+          ) : (
+            <VehicleGrid
+              vehicles={filteredCars}
+              type="car"
+              onResetFilters={handleReset}
+            />
+          )}
         </div>
       </section>
     </>

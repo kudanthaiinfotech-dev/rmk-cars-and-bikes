@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
   ArrowLeft,
@@ -10,18 +11,72 @@ import {
   UserCheck,
   ShieldCheck,
   CheckCircle2,
+  Hash,
+  Loader2,
 } from "lucide-react";
 import SEO from "../components/SEO";
 import VehicleGallery from "../components/VehicleGallery";
 import VehicleCard from "../components/VehicleCard";
 import CallButton from "../components/CallButton";
 import WhatsAppButton from "../components/WhatsAppButton";
-import bikes from "../utils/bike";
+import {
+  fetchPublicVehicleBySlug,
+  fetchPublicVehicles,
+} from "../services/vehicleService";
+import { isSupabaseConfigured } from "../lib/supabase";
 import { formatPrice } from "../utils/config";
 
 const BikeDetails = () => {
   const { slug } = useParams();
-  const bike = bikes.find((item) => item.slug === slug);
+  const [bike, setBike] = useState(null);
+  const [similarBikes, setSimilarBikes] = useState([]);
+  const [loading, setLoading] = useState(isSupabaseConfigured);
+
+  useEffect(() => {
+    let active = true;
+    if (!isSupabaseConfigured) {
+      return;
+    }
+
+    const loadData = async () => {
+      try {
+        setLoading(true);
+        const [item, allBikes] = await Promise.all([
+          fetchPublicVehicleBySlug("bike", slug),
+          fetchPublicVehicles("bike"),
+        ]);
+
+        if (active) {
+          setBike(item);
+          if (item) {
+            setSimilarBikes(
+              allBikes
+                .filter((b) => b.slug !== item.slug && b.availability === "available")
+                .slice(0, 3)
+            );
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load bike details:", err.message);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    loadData();
+    return () => {
+      active = false;
+    };
+  }, [slug]);
+
+  if (loading) {
+    return (
+      <section className="py-24 bg-[#F4F8FF] min-h-[60vh] flex flex-col items-center justify-center">
+        <Loader2 className="w-9 h-9 text-[#0969F5] animate-spin mb-3" />
+        <p className="text-sm font-medium text-slate-600">Loading bike details...</p>
+      </section>
+    );
+  }
 
   if (!bike) {
     return (
@@ -46,19 +101,22 @@ const BikeDetails = () => {
   }
 
   const isSold = bike.availability === "sold";
-  const similarBikes = bikes
-    .filter((item) => item.slug !== bike.slug && item.availability === "available")
-    .slice(0, 3);
 
   const specs = [
     { icon: Calendar, label: "Manufacturing Year", value: bike.manufacturingYear },
+    ...(bike.registrationYear
+      ? [{ icon: Calendar, label: "Registration Year", value: bike.registrationYear }]
+      : []),
     { icon: Gauge, label: "Kilometers Driven", value: `${bike.kilometersDriven.toLocaleString("en-IN")} km` },
     { icon: Fuel, label: "Fuel Type", value: bike.fuelType },
     { icon: Settings2, label: "Transmission", value: bike.transmission },
-    { icon: Cpu, label: "Engine Capacity", value: bike.engineCapacity },
-    { icon: Palette, label: "Color", value: bike.color },
+    { icon: Cpu, label: "Engine Capacity", value: bike.engineCapacity || "—" },
+    { icon: Palette, label: "Color", value: bike.color || "—" },
     { icon: UserCheck, label: "Ownership", value: bike.ownership },
     { icon: ShieldCheck, label: "Condition", value: bike.condition },
+    ...(bike.showRegistrationNumber && bike.registrationNumber
+      ? [{ icon: Hash, label: "Registration No.", value: bike.registrationNumber }]
+      : []),
   ];
 
   return (
@@ -117,7 +175,9 @@ const BikeDetails = () => {
                   {formatPrice(bike.price)}
                 </p>
                 <p className="text-xs sm:text-sm font-semibold text-[#0969F5] mt-1">
-                  Price Negotiable – Best Deals Available!
+                  {bike.negotiable
+                    ? "Price Negotiable – Best Deals Available!"
+                    : "Best Deals Available – Contact RMK!"}
                 </p>
               </div>
 
@@ -202,19 +262,21 @@ const BikeDetails = () => {
             </div>
 
             <div className="lg:col-span-5 space-y-8">
-              <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-7 shadow-xs">
-                <h2 className="font-display text-xl font-bold text-[#00132D] mb-4">
-                  Key Features
-                </h2>
-                <ul className="space-y-3">
-                  {bike.features.map((feature) => (
-                    <li key={feature} className="flex items-center gap-2.5 text-sm text-slate-700">
-                      <CheckCircle2 className="w-4 h-4 text-[#0969F5] shrink-0" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              {bike.features.length > 0 && (
+                <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-7 shadow-xs">
+                  <h2 className="font-display text-xl font-bold text-[#00132D] mb-4">
+                    Key Features
+                  </h2>
+                  <ul className="space-y-3">
+                    {bike.features.map((feature) => (
+                      <li key={feature} className="flex items-center gap-2.5 text-sm text-slate-700">
+                        <CheckCircle2 className="w-4 h-4 text-[#0969F5] shrink-0" />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               <div className="bg-[#00132D] text-white rounded-2xl p-6 sm:p-7">
                 <h2 className="font-display text-xl font-bold mb-2">Additional Information</h2>

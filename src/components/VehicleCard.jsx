@@ -1,24 +1,34 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Calendar, Gauge, Fuel, ArrowRight, Phone } from "lucide-react";
+import { Calendar, Gauge, Fuel, ArrowRight, Phone, ImageOff } from "lucide-react";
 import { formatPrice, getPhoneHref } from "../utils/config";
 
 const VehicleCard = ({ vehicle, type = "bike" }) => {
-  const isSold = vehicle.availability === "sold";
+  const isSold = vehicle.availability === "sold" || vehicle.status === "sold";
   const detailPath = type === "car" ? `/cars/${vehicle.slug}` : `/bikes/${vehicle.slug}`;
-  const mainImage = vehicle.images?.[0] || "";
+  const mainImage = vehicle.primaryImage || vehicle.images?.[0] || "";
+  const [imgError, setImgError] = useState(false);
 
   return (
     <article className="group bg-white rounded-xl border border-slate-200/90 overflow-hidden shadow-xs hover:shadow-lg hover:border-[#0969F5]/35 transition-all duration-250 flex flex-col">
       {/* Image */}
       <Link to={detailPath} className="relative block aspect-[4/3] bg-[#F4F8FF] overflow-hidden">
-        <img
-          src={mainImage}
-          alt={`${vehicle.brand} ${vehicle.name} ${vehicle.model}`}
-          loading="lazy"
-          className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${
-            isSold ? "opacity-75 grayscale-[20%]" : ""
-          }`}
-        />
+        {mainImage && !imgError ? (
+          <img
+            src={mainImage}
+            alt={`${vehicle.brand} ${vehicle.name} ${vehicle.model}`}
+            loading="lazy"
+            onError={() => setImgError(true)}
+            className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${
+              isSold ? "opacity-75 grayscale-[20%]" : ""
+            }`}
+          />
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 gap-1.5">
+            <ImageOff className="w-8 h-8" />
+            <span className="text-xs font-medium">No Image</span>
+          </div>
+        )}
         <span
           className={`absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide shadow-xs ${
             isSold

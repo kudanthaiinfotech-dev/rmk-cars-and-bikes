@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
   ArrowLeft,
@@ -11,18 +12,72 @@ import {
   ShieldCheck,
   Users,
   CheckCircle2,
+  Hash,
+  Loader2,
 } from "lucide-react";
 import SEO from "../components/SEO";
 import VehicleGallery from "../components/VehicleGallery";
 import VehicleCard from "../components/VehicleCard";
 import CallButton from "../components/CallButton";
 import WhatsAppButton from "../components/WhatsAppButton";
-import cars from "../utils/cars";
+import {
+  fetchPublicVehicleBySlug,
+  fetchPublicVehicles,
+} from "../services/vehicleService";
+import { isSupabaseConfigured } from "../lib/supabase";
 import { formatPrice } from "../utils/config";
 
 const CarDetails = () => {
   const { slug } = useParams();
-  const car = cars.find((item) => item.slug === slug);
+  const [car, setCar] = useState(null);
+  const [similarCars, setSimilarCars] = useState([]);
+  const [loading, setLoading] = useState(isSupabaseConfigured);
+
+  useEffect(() => {
+    let active = true;
+    if (!isSupabaseConfigured) {
+      return;
+    }
+
+    const loadData = async () => {
+      try {
+        setLoading(true);
+        const [item, allCars] = await Promise.all([
+          fetchPublicVehicleBySlug("car", slug),
+          fetchPublicVehicles("car"),
+        ]);
+
+        if (active) {
+          setCar(item);
+          if (item) {
+            setSimilarCars(
+              allCars
+                .filter((c) => c.slug !== item.slug && c.availability === "available")
+                .slice(0, 3)
+            );
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load car details:", err.message);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    loadData();
+    return () => {
+      active = false;
+    };
+  }, [slug]);
+
+  if (loading) {
+    return (
+      <section className="py-24 bg-[#F4F8FF] min-h-[60vh] flex flex-col items-center justify-center">
+        <Loader2 className="w-9 h-9 text-[#0969F5] animate-spin mb-3" />
+        <p className="text-sm font-medium text-slate-600">Loading car details...</p>
+      </section>
+    );
+  }
 
   if (!car) {
     return (
@@ -47,20 +102,23 @@ const CarDetails = () => {
   }
 
   const isSold = car.availability === "sold";
-  const similarCars = cars
-    .filter((item) => item.slug !== car.slug && item.availability === "available")
-    .slice(0, 3);
 
   const specs = [
     { icon: Calendar, label: "Manufacturing Year", value: car.manufacturingYear },
+    ...(car.registrationYear
+      ? [{ icon: Calendar, label: "Registration Year", value: car.registrationYear }]
+      : []),
     { icon: Gauge, label: "Kilometers Driven", value: `${car.kilometersDriven.toLocaleString("en-IN")} km` },
     { icon: Fuel, label: "Fuel Type", value: car.fuelType },
     { icon: Settings2, label: "Transmission", value: car.transmission },
-    { icon: Cpu, label: "Engine Capacity", value: car.engineCapacity },
-    { icon: Palette, label: "Color", value: car.color },
+    { icon: Cpu, label: "Engine Capacity", value: car.engineCapacity || "—" },
+    { icon: Palette, label: "Color", value: car.color || "—" },
     { icon: UserCheck, label: "Ownership", value: car.ownership },
     { icon: ShieldCheck, label: "Condition", value: car.condition },
-    { icon: Users, label: "Seating Capacity", value: `${car.seatingCapacity} Seater` },
+    { icon: Users, label: "Seating Capacity", value: `${car.seatingCapacity || 5} Seater` },
+    ...(car.showRegistrationNumber && car.registrationNumber
+      ? [{ icon: Hash, label: "Registration No.", value: car.registrationNumber }]
+      : []),
   ];
 
   return (
@@ -120,7 +178,9 @@ const CarDetails = () => {
                   {formatPrice(car.price)}
                 </p>
                 <p className="text-xs sm:text-sm font-semibold text-[#0969F5] mt-1">
-                  Price Negotiable – Best Deals Available!
+                  {car.negotiable
+                    ? "Price Negotiable – Best Deals Available!"
+                    : "Best Deals Available – Contact RMK!"}
                 </p>
               </div>
 
@@ -205,19 +265,21 @@ const CarDetails = () => {
             </div>
 
             <div className="lg:col-span-5 space-y-8">
-              <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-7 shadow-xs">
-                <h2 className="font-display text-xl font-bold text-[#00132D] mb-4">
-                  Key Features
-                </h2>
-                <ul className="space-y-3">
-                  {car.features.map((feature) => (
-                    <li key={feature} className="flex items-center gap-2.5 text-sm text-slate-700">
-                      <CheckCircle2 className="w-4 h-4 text-[#0969F5] shrink-0" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              {car.features.length > 0 && (
+                <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-7 shadow-xs">
+                  <h2 className="font-display text-xl font-bold text-[#00132D] mb-4">
+                    Key Features
+                  </h2>
+                  <ul className="space-y-3">
+                    {car.features.map((feature) => (
+                      <li key={feature} className="flex items-center gap-2.5 text-sm text-slate-700">
+                        <CheckCircle2 className="w-4 h-4 text-[#0969F5] shrink-0" />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               <div className="bg-[#00132D] text-white rounded-2xl p-6 sm:p-7">
                 <h2 className="font-display text-xl font-bold mb-2">Additional Information</h2>

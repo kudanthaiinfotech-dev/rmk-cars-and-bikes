@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -21,8 +22,8 @@ import VehicleCard from "../components/VehicleCard";
 import CallButton from "../components/CallButton";
 import Testimonial from "../components/Testimonial";
 import FAQ from "../components/FAQ";
-import bikes from "../utils/bike";
-import cars from "../utils/cars";
+import { fetchFeaturedVehicles } from "../services/vehicleService";
+import { isSupabaseConfigured } from "../lib/supabase";
 
 const services = [
   {
@@ -114,8 +115,35 @@ const steps = [
 ];
 
 const Home = () => {
-  const featuredBikes = bikes.filter((b) => b.featured);
-  const featuredCars = cars.filter((c) => c.featured);
+  const [featuredBikes, setFeaturedBikes] = useState([]);
+  const [featuredCars, setFeaturedCars] = useState([]);
+  const [loadingVehicles, setLoadingVehicles] = useState(isSupabaseConfigured);
+
+  useEffect(() => {
+    let active = true;
+    if (!isSupabaseConfigured) {
+      return;
+    }
+
+    const loadFeatured = async () => {
+      try {
+        const { bikes, cars } = await fetchFeaturedVehicles();
+        if (active) {
+          setFeaturedBikes(bikes);
+          setFeaturedCars(cars);
+        }
+      } catch (err) {
+        console.error("Failed to load featured vehicles:", err.message);
+      } finally {
+        if (active) setLoadingVehicles(false);
+      }
+    };
+
+    loadFeatured();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <>
@@ -245,11 +273,27 @@ const Home = () => {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {featuredBikes.map((bike) => (
-              <VehicleCard key={bike.id} vehicle={bike} type="bike" />
-            ))}
-          </div>
+          {loadingVehicles ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3].map((n) => (
+                <div key={n} className="h-96 rounded-xl bg-slate-100 animate-pulse" />
+              ))}
+            </div>
+          ) : featuredBikes.length === 0 ? (
+            <div className="rounded-xl border border-slate-200 bg-[#F4F8FF] p-8 text-center text-sm text-slate-600">
+              Explore our full bike collection on the{" "}
+              <Link to="/bikes" className="text-[#0969F5] font-semibold underline">
+                Bikes page
+              </Link>
+              .
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {featuredBikes.map((bike) => (
+                <VehicleCard key={bike.id} vehicle={bike} type="bike" />
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -277,11 +321,27 @@ const Home = () => {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {featuredCars.map((car) => (
-              <VehicleCard key={car.id} vehicle={car} type="car" />
-            ))}
-          </div>
+          {loadingVehicles ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3].map((n) => (
+                <div key={n} className="h-96 rounded-xl bg-white animate-pulse" />
+              ))}
+            </div>
+          ) : featuredCars.length === 0 ? (
+            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+              Explore our full car collection on the{" "}
+              <Link to="/cars" className="text-[#0969F5] font-semibold underline">
+                Cars page
+              </Link>
+              .
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {featuredCars.map((car) => (
+                <VehicleCard key={car.id} vehicle={car} type="car" />
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
