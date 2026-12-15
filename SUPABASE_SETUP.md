@@ -10,7 +10,7 @@ This guide explains how to configure Supabase, create the database tables and st
 2. Wait for the database to finish provisioning.
 3. Go to **Project Settings → API** and copy:
    - **Project URL** (`VITE_SUPABASE_URL`)
-   - **anon public key** (`VITE_SUPABASE_ANON_KEY`)
+   - **publishable key** (`VITE_SUPABASE_PUBLISHABLE_KEY`)
    > **Important:** Never use or expose the `service_role` key in frontend code or `.env`.
 
 ---
@@ -20,7 +20,7 @@ This guide explains how to configure Supabase, create the database tables and st
 1. Copy `.env.example` to `.env` in the project root (`rmk/.env`):
    ```env
    VITE_SUPABASE_URL=https://your-project-id.supabase.co
-   VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
+   VITE_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
    ```
 2. `.env` is already listed in `.gitignore` so credentials will not be committed to GitHub.
 
@@ -81,5 +81,5 @@ npm run dev
 1. Push your repository to GitHub (ensure `.env` is not committed).
 2. In Vercel Project Settings → **Environment Variables**, add:
    - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
+   - `VITE_SUPABASE_PUBLISHABLE_KEY`
 3. Trigger a redeploy. `vercel.json` already handles SPA routing for `/admin/*` and `/bikes/*` / `/cars/*`.

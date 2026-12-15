@@ -93,7 +93,7 @@ export const AuthProvider = ({ children }) => {
     setAuthError("");
     if (!supabase) {
       const msg =
-        "Supabase is not configured. Please add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your .env file.";
+        "Supabase is not configured. Please add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to your .env file.";
       setAuthError(msg);
       throw new Error(msg);
     }

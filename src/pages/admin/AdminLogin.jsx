@@ -63,7 +63,7 @@ const AdminLogin = () => {
           {!isSupabaseConfigured && (
             <div className="mb-5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs leading-relaxed">
               <strong>Setup Required:</strong> Supabase environment variables (
-              <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code>) are not
+              <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>) are not
               configured yet.
             </div>
           )}
